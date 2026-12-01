@@ -1,18 +1,24 @@
+use std::{env::args, fs::read_to_string};
+
 mod day01;
 
 fn main() {
-    let mut arguments = std::env::args();
+    let mut arguments = args();
     let program = arguments.next().unwrap();
     let day: u8 = arguments
         .next()
-        .expect(&format!("usage: {program} <day:int> [input:path]"))
+        .unwrap_or_else(|| panic!("usage: {program} <day:int> [input:path]"))
         .parse()
         .unwrap();
-    let path = arguments.next().unwrap_or(format!("input/{day:02}.txt"));
-    let input = std::fs::File::open(&path);
+    let path = arguments
+        .next()
+        .unwrap_or_else(|| format!("input/day{day:02}.txt"));
+    let input = read_to_string(path).unwrap();
 
-    match day {
-        1 => day01::solve(input.unwrap()),
+    let (p1, p2) = match day {
+        1 => day01::solve(&input),
         _ => unimplemented!("day {day}!"),
-    }
+    };
+
+    println!("part1: {p1}\npart2: {p2}");
 }
