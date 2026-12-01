@@ -8,7 +8,7 @@ Create a directory `inputs/`, put the inputs there as txt files. For example `in
 
 ```sh
 cargo run <day:int> [input:path]
-cargo test day01
+cargo test
 ```
 
 ## Progress
