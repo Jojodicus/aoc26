@@ -7,7 +7,7 @@ fn main() {
     let program = arguments.next().unwrap();
     let day: u8 = arguments
         .next()
-        .unwrap_or_else(|| panic!("usage: {program} <day:int> [input:path]"))
+        .expect(&format!("usage: {program} <day:int> [input:path]"))
         .parse()
         .unwrap();
     let path = arguments
