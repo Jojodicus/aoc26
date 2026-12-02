@@ -3,34 +3,35 @@ pub fn solve(input: &str) -> (usize, usize) {
     (part1(&processed), part2(&mut processed))
 }
 
-fn process(input: &str) -> Vec<isize> {
+fn process(input: &str) -> Vec<usize> {
     input
-        .chars()
+        .trim()
+        .bytes()
         .map(|x| match x {
-            'o' => 1,
-            'y' => 2,
-            'g' => 3,
-            'b' => 4,
-            'v' => 5,
-            'r' => 6, // not 0 because of part2
-            _ => unimplemented!(),
+            b'o' => 1,
+            b'y' => 2,
+            b'g' => 3,
+            b'b' => 4,
+            b'v' => 5,
+            b'r' => 6, // not 0 because of part2
+            _ => unreachable!(),
         })
         .collect()
 }
 
-fn part1(input: &[isize]) -> usize {
-    let mut pos: isize = 6; // r
-    let mut sum: isize = 0;
+fn part1(input: &[usize]) -> usize {
+    let mut pos: usize = 6; // r
+    let mut sum: usize = 0;
 
     for &next in input {
-        sum += 6 - (pos - next).rem_euclid(6);
+        sum += 6 - (pos + 6 - next).rem_euclid(6);
         pos = next;
     }
 
-    sum.try_into().unwrap()
+    sum
 }
 
-fn part2(input: &mut [isize]) -> usize {
+fn part2(input: &mut [usize]) -> usize {
     input.sort_unstable_by_key(|&x| std::cmp::Reverse(x));
     part1(input)
 }
@@ -40,25 +41,26 @@ mod test {
     use super::*;
 
     #[test]
-    fn day02() {
-        let mut sol: usize;
-        // p1
-        sol = solve("obbvb").0;
-        assert_eq!(sol, 16);
-        sol = solve("roygbv").0;
-        assert_eq!(sol, 11);
-        sol = solve("vbgyor").0;
-        assert_eq!(sol, 30);
-        sol = solve("vvvvvv").0;
-        assert_eq!(sol, 35);
-        // p2
-        sol = solve("rybryb").1;
-        assert_eq!(sol, 32);
-        sol = solve("vrvbvg").1;
-        assert_eq!(sol, 33);
-        sol = solve("groovyyoyo").1;
-        assert_eq!(sol, 55);
-        sol = solve("roygbvroygbvroygbv").1;
-        assert_eq!(sol, 103);
+    fn p1() {
+        for (input, expected) in [
+            ("obbvb", 16),
+            ("roygbv", 11),
+            ("vbgyor", 30),
+            ("vvvvvv", 35),
+        ] {
+            assert_eq!(solve(input).0, expected, "input: {input}");
+        }
+    }
+
+    #[test]
+    fn p2() {
+        for (input, expected) in [
+            ("rybryb", 32),
+            ("vrvbvg", 33),
+            ("groovyyoyo", 55),
+            ("roygbvroygbvroygbv", 103),
+        ] {
+            assert_eq!(solve(input).1, expected, "input: {input}");
+        }
     }
 }
