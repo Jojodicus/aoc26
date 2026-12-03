@@ -2,6 +2,7 @@ use std::{env::args, fs::read_to_string};
 
 mod day01;
 mod day02;
+mod day03;
 
 fn main() {
     let mut arguments = args();
@@ -19,6 +20,7 @@ fn main() {
     let (p1, p2) = match day {
         1 => day01::solve(&input),
         2 => day02::solve(&input),
+        3 => day03::solve(&input),
         _ => unimplemented!("day {day}!"),
     };
 
