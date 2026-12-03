@@ -1,5 +1,8 @@
 pub fn solve(input: &str) -> (usize, usize) {
-    let processed = process(input);
+    let processed: Vec<Vec<bool>> = input
+        .lines()
+        .map(|r| r.bytes().map(|c| c == b'#').collect())
+        .collect();
 
     let width = processed[0].len();
 
@@ -26,7 +29,7 @@ pub fn solve(input: &str) -> (usize, usize) {
                     let dx = c - c2; // >0
 
                     // above top edge or over right edge
-                    if r2 < dx || c + dy >= width{
+                    if r2 < dx || c + dy >= width {
                         continue;
                     }
 
@@ -43,10 +46,6 @@ pub fn solve(input: &str) -> (usize, usize) {
     }
 
     (part1, part2)
-}
-
-fn process(input: &str) -> Vec<Vec<bool>> {
-    input.lines().map(|x| x.bytes().map(|y| y == b'#').collect()).collect()
 }
 
 #[cfg(test)]
@@ -66,7 +65,16 @@ mod test {
 
     #[test]
     fn p2() {
-        let results = [(1, 1), (11, 1), (12, 1), (13, 1), (9, 6), (14, 6), (4, 5), (15, 196)];
+        let results = [
+            (1, 1),
+            (11, 1),
+            (12, 1),
+            (13, 1),
+            (9, 6),
+            (14, 6),
+            (4, 5),
+            (15, 196),
+        ];
         for (example, result) in results {
             let input = read_to_string(format!("examples/day03/{example}.txt")).unwrap();
             assert_eq!(solve(&input).1, result, "input: {example}\n{input}");
