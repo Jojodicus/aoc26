@@ -12,19 +12,23 @@ pub fn solve(input: &str) -> (usize, usize) {
 
 fn min_instr(input: &str) -> usize {
     'outer: for instr_len in 1..input.len() {
-        // stack input vertically, cut in slices of `instr_len` length
+        // stack input vertically, cut in slices of length `instr_len`
         // then check each column for matching (or `?`) characters
         for r in 0..instr_len {
             let mut char = b'?';
+            // input[r::instr_len]
             for c in input.bytes().skip(r).step_by(instr_len) {
+                if c == b'?' {
+                    // ? in input
+                    continue;
+                }
                 if char == b'?' {
+                    // first time seeing a real char
                     char = c;
                     continue;
                 }
-                if c == b'?' {
-                    continue;
-                }
                 if c != char {
+                    // conflict -> this size doesn't work
                     continue 'outer;
                 }
             }
@@ -53,6 +57,9 @@ mod test {
 
     #[test]
     fn p2() {
-        assert_eq!(min_instr("rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"), 16);
+        assert_eq!(
+            min_instr("rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"),
+            16
+        );
     }
 }
