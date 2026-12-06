@@ -2,17 +2,14 @@ use std::collections::{HashMap, HashSet};
 
 pub fn solve(input: &str) -> (usize, String) {
     let neighs = adj(input);
-    (
-        part1(&neighs),
-        part2(&neighs, (47, 30), (29, 59), (56, 35), 2026),
-    )
+    let givens = HashMap::from([(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]);
+    (part1(&neighs), part2(&neighs, &givens, 2026))
 }
 
 fn adj(input: &str) -> HashMap<usize, HashSet<usize>> {
     let mut map = HashMap::new();
 
     for line in input.lines() {
-        // println!("{line}");
         let mut split = line.split("-");
 
         let left: usize = split.next().unwrap().parse().unwrap();
@@ -54,15 +51,11 @@ fn part1(adj: &HashMap<usize, HashSet<usize>>) -> usize {
     }
 }
 
-fn distance(adj: &HashMap<usize, HashSet<usize>>, start: usize, end: usize) -> isize {
-    if start == end {
-        return 0;
-    }
-
+fn distance(adj: &HashMap<usize, HashSet<usize>>, start: usize) -> HashMap<usize, isize> {
     let mut seen = HashMap::from([(start, 0)]);
-    let mut work = vec![start];
-    loop {
-        let curr = work.pop().unwrap();
+    let mut work = std::collections::VecDeque::from([start]);
+    while !work.is_empty() {
+        let curr = work.pop_back().unwrap();
         let dis = *seen.get(&curr).unwrap();
 
         for neigh in adj.get(&curr).unwrap() {
@@ -70,60 +63,54 @@ fn distance(adj: &HashMap<usize, HashSet<usize>>, start: usize, end: usize) -> i
                 continue;
             }
 
-            if *neigh == end {
-                return dis + 1;
-            }
-
             seen.insert(*neigh, dis + 1);
-            work.insert(0, *neigh);
+            work.push_front(*neigh);
         }
     }
-}
-
-fn relative_coords(
-    adj: &HashMap<usize, HashSet<usize>>,
-    a: usize,
-    b: usize,
-    n: isize,
-    search: usize,
-) -> (isize, isize) {
-    let da = distance(adj, a, search);
-    let db = distance(adj, b, search);
-    // da = r + c
-    // db = r + (n - c)
-    // +---
-    // da + db = r + c + r + n - c = 2r + n
-    // (da + db - n) / 2 = r
-    let r = (da + db - n) / 2;
-    (r, da - r)
+    seen
 }
 
 fn part2(
     adj: &HashMap<usize, HashSet<usize>>,
-    coords1: (isize, isize),
-    coords2: (isize, isize),
-    coords3: (isize, isize),
+    coords: &HashMap<usize, (isize, isize)>,
     search: usize,
 ) -> String {
+    // find two adjacent corners
     let corners: Vec<usize> = adj
         .iter()
         .filter(|x| x.1.len() == 2)
         .map(|x| *x.0)
         .collect();
     let a = corners[0]; // (0, 0) relative
+    let dis_a = distance(adj, a);
     let mut b = corners[1];
-    let mut n = distance(adj, a, b);
+    let mut n = *dis_a.get(&b).unwrap();
     // corners[1] might have been the opposite corner
-    if distance(adj, a, corners[2]) < n {
+    if *dis_a.get(&corners[2]).unwrap() < n {
         b = corners[2];
         n /= 2;
     }
+    let dis_b = distance(adj, b);
 
-    let rel1 = relative_coords(adj, a, b, n, 1);
-    let rel2 = relative_coords(adj, a, b, n, 2);
-    let rel3 = relative_coords(adj, a, b, n, 3);
-    let rel_search = relative_coords(adj, a, b, n, search);
+    let relative_coords = |x| {
+        let da = dis_a.get(&x).unwrap();
+        let db = dis_b.get(&x).unwrap();
+        // da = r + c
+        // db = r + (n - c)
+        // +---
+        // da + db = r + c + r + n - c = 2r + n
+        // (da + db - n) / 2 = r
+        let r = (da + db - n) / 2;
+        (r, da - r)
+    };
 
+    let rel: Vec<(isize, isize)> = coords
+        .iter()
+        .map(|(&num, _)| relative_coords(num))
+        .collect();
+    let rel_search = relative_coords(search);
+
+    // try all flips and rotates
     for swap in [false, true] {
         for sr in [-1, 1] {
             for sc in [-1, 1] {
@@ -135,15 +122,20 @@ fn part2(
                     }
                 };
 
-                let del1 = rel2del(rel1);
-                let del2 = rel2del(rel2);
-                let del3 = rel2del(rel3);
+                // new delta of each known grid-coord
+                let del = rel.iter().map(|x| rel2del(*x));
                 let del_search = rel2del(rel_search);
 
-                let glob_del = (coords1.0 - del1.0, coords1.1 - del1.1);
-                if (del2.0 + glob_del.0, del2.1 + glob_del.1) == coords2
-                    && (del3.0 + glob_del.0, del3.1 + glob_del.1) == coords3
-                {
+                // combo of real coords to grid coord candidates
+                let mut zipped = coords.iter().zip(del);
+
+                // use first one to try
+                let probe = zipped.next().unwrap();
+                let glob_del = (probe.0.1.0 - probe.1.0, probe.0.1.1 - probe.1.1);
+                // everything else should match
+                if zipped.all(|((_, &coord), (del_r, del_c))| {
+                    (del_r + glob_del.0, del_c + glob_del.1) == coord
+                }) {
                     return format!(
                         "{},{}",
                         del_search.0 + glob_del.0,
@@ -171,7 +163,13 @@ mod test {
     #[test]
     fn p2() {
         let neigh = adj(&read_to_string(format!("examples/day06.txt")).unwrap());
-        assert_eq!(distance(&neigh, 4, 7), 4);
-        assert_eq!(part2(&neigh, (11, 20), (10, 22), (12, 20), 7), "12,22");
+        assert_eq!(
+            part2(
+                &neigh,
+                &HashMap::from([(1, (11, 20)), (2, (10, 22)), (3, (12, 20))]),
+                7
+            ),
+            "12,22"
+        );
     }
 }
