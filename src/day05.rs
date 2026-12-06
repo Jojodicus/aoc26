@@ -39,14 +39,13 @@ fn solve_part(part: u8, buttons: &HashSet<Button>) -> usize {
                 if states.len() == len_before {
                     break;
                 }
-            },
-            _ => unreachable!()
+            }
+            _ => unreachable!(),
         }
     }
 
     states.iter().sum()
 }
-
 
 #[derive(Hash, PartialEq, Eq)]
 enum Button {
