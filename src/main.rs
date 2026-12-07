@@ -6,6 +6,7 @@ mod day03;
 mod day04;
 mod day05;
 mod day06;
+mod day07;
 
 fn main() {
     let mut arguments = args();
@@ -28,6 +29,11 @@ fn main() {
         5 => day05::solve(&input),
         6 => {
             let (one, two) = day06::solve(&input);
+            println!("part1: {one}\npart2: {two}");
+            return;
+        }
+        7 => {
+            let (one, two) = day07::solve(&input);
             println!("part1: {one}\npart2: {two}");
             return;
         }
