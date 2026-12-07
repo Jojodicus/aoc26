@@ -5,8 +5,8 @@ use nalgebra::{DMatrix, DVector};
 pub fn solve(input: &str) -> (String, String) {
     let (m, bx, by, locations) = process(input);
     let svd = m.svd(true, true);
-    let sol_x = svd.solve(&bx, 1e-9).unwrap();
-    let sol_y = svd.solve(&by, 1e-9).unwrap();
+    let sol_x = svd.solve(&bx, 1e-6).unwrap();
+    let sol_y = svd.solve(&by, 1e-6).unwrap();
 
     let shovel = *locations.get("SHOVEL").unwrap();
     let x = *locations.get("X").unwrap();
@@ -15,28 +15,26 @@ pub fn solve(input: &str) -> (String, String) {
     (part1, part2)
 }
 
-#[derive(Clone, Debug, PartialEq)]
-enum Hint {
+enum Hint<'a> {
     At((isize, isize)),
-    From(String, (isize, isize)),
-    Between(String, String),
+    From(&'a str, (isize, isize)),
+    Between(&'a str, &'a str),
 }
 
-fn process(
-    input: &str,
+fn process<'a>(
+    input: &'a str,
 ) -> (
     DMatrix<f64>,
     DVector<f64>,
     DVector<f64>,
-    HashMap<String, usize>,
+    HashMap<&'a str, usize>,
 ) {
-    // TODO: to_string
-    let mut hints: Vec<(String, Hint)> = vec![];
+    let mut hints: Vec<(&str, Hint)> = vec![];
 
     let mut next = 0;
     let mut locations = HashMap::new();
-    let mut add_loc = |loc: &str| {
-        locations.entry(loc.to_string()).or_insert_with(|| {
+    let mut add_loc = |loc: &'a str| {
+        locations.entry(loc).or_insert_with(|| {
             next += 1;
             next - 1
         });
@@ -52,20 +50,21 @@ fn process(
             let (a, b) = between.split_once(" and ").unwrap();
             add_loc(a);
             add_loc(b);
-            Hint::Between(a.to_string(), b.to_string())
+            Hint::Between(a, b)
         } else {
             let (delta, other) = instruction.split_once(" from ").unwrap();
             let (s_dx, s_dy) = delta.split_once(",").unwrap();
             let (dx, dy): (isize, isize) = (s_dx.parse().unwrap(), s_dy.parse().unwrap());
             add_loc(other);
-            Hint::From(other.to_string(), (dx, dy))
+            Hint::From(other, (dx, dy))
         };
 
         add_loc(location);
-        hints.push((location.to_string(), hint));
+        hints.push((location, hint));
     }
 
     let mut m = DMatrix::<f64>::zeros(hints.len(), locations.len());
+    // we can treat x and y as separate, they don't depend on each other
     let mut bx = DVector::<f64>::zeros(hints.len());
     let mut by = DVector::<f64>::zeros(hints.len());
 
@@ -73,17 +72,21 @@ fn process(
         let idx = (i, *locations.get(loc).unwrap());
         match hint {
             Hint::At((x, y)) => {
+                // loc = x
                 m[idx] = 1.0;
                 bx[i] = *x as f64;
                 by[i] = *y as f64;
             }
             Hint::From(other, (dx, dy)) => {
+                // loc - other = x
                 m[idx] = 1.0;
                 m[(i, *locations.get(other).unwrap())] = -1.0;
                 bx[i] = *dx as f64;
                 by[i] = *dy as f64;
             }
             Hint::Between(a, b) => {
+                // loc = (a + b) / 2
+                // 2*loc - a - b = 0
                 m[idx] = 2.0;
                 m[(i, *locations.get(a).unwrap())] = -1.0;
                 m[(i, *locations.get(b).unwrap())] = -1.0;
