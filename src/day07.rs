@@ -8,8 +8,8 @@ pub fn solve(input: &str) -> (String, String) {
     let sol_x = svd.solve(&bx, 1e-6).unwrap();
     let sol_y = svd.solve(&by, 1e-6).unwrap();
 
-    let shovel = *locations.get("SHOVEL").unwrap();
-    let x = *locations.get("X").unwrap();
+    let shovel = locations["SHOVEL"];
+    let x = locations["X"];
     let part1 = format!("{},{}", sol_x[shovel].round(), sol_y[shovel].round());
     let part2 = format!("{},{}", sol_x[x].round(), sol_y[x].round());
     (part1, part2)
@@ -35,6 +35,7 @@ fn process<'a>(
     let mut locations = HashMap::new();
     let mut add_loc = |loc: &'a str| {
         locations.entry(loc).or_insert_with(|| {
+            // diy ikea language has no next++
             next += 1;
             next - 1
         });
@@ -43,24 +44,24 @@ fn process<'a>(
     for line in input.lines() {
         let (location, instruction) = line.split_once(" is ").unwrap();
 
-        let hint = if let Some(at) = instruction.strip_prefix("at ") {
-            let (x, y) = at.split_once(",").unwrap();
-            Hint::At((x.parse().unwrap(), y.parse().unwrap()))
-        } else if let Some(between) = instruction.strip_prefix("between ") {
-            let (a, b) = between.split_once(" and ").unwrap();
-            add_loc(a);
-            add_loc(b);
-            Hint::Between(a, b)
-        } else {
-            let (delta, other) = instruction.split_once(" from ").unwrap();
-            let (s_dx, s_dy) = delta.split_once(",").unwrap();
-            let (dx, dy): (isize, isize) = (s_dx.parse().unwrap(), s_dy.parse().unwrap());
-            add_loc(other);
-            Hint::From(other, (dx, dy))
-        };
-
         add_loc(location);
-        hints.push((location, hint));
+        hints.push((
+            location,
+            if let Some(at) = instruction.strip_prefix("at ") {
+                let (x, y) = at.split_once(",").unwrap();
+                Hint::At((x.parse().unwrap(), y.parse().unwrap()))
+            } else if let Some(between) = instruction.strip_prefix("between ") {
+                let (a, b) = between.split_once(" and ").unwrap();
+                add_loc(a);
+                add_loc(b);
+                Hint::Between(a, b)
+            } else {
+                let (delta, other) = instruction.split_once(" from ").unwrap();
+                let (s_dx, s_dy) = delta.split_once(",").unwrap();
+                add_loc(other);
+                Hint::From(other, (s_dx.parse().unwrap(), s_dy.parse().unwrap()))
+            },
+        ));
     }
 
     let mut m = DMatrix::<f64>::zeros(hints.len(), locations.len());
@@ -69,7 +70,7 @@ fn process<'a>(
     let mut by = DVector::<f64>::zeros(hints.len());
 
     for (i, (loc, hint)) in hints.iter().enumerate() {
-        let idx = (i, *locations.get(loc).unwrap());
+        let idx = (i, locations[loc]);
         match hint {
             Hint::At((x, y)) => {
                 // loc = x
